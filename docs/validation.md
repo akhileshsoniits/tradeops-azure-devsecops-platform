@@ -1,26 +1,26 @@
 # Validation evidence
 
-TradeOps 360 is an original synthetic portfolio reference, not client code or a deployed trading system. The following evidence is from actual GitHub Actions job logs and local commands. A successful scan invocation does not imply zero findings.
+TradeOps 360 is an original synthetic portfolio reference, not client code or a deployed trading system. The following evidence is from actual GitHub Actions job logs and local commands. Functional source validated at commit [`fcdbdc5`](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/commit/fcdbdc5093738fce664f7ff17c19e18f95d0f361). A successful scan invocation does not imply zero findings. All four triggered workflows completed successfully on the tested functional commit (Application CI, Infrastructure & Helm CI, CodeQL, and the two-job disposable Kubernetes/SonarQube lab); HIGH/CRITICAL vulnerability gates were not suppressed. The full lab is synthetic and does not establish Azure production readiness.
 
 ## Verified execution
 
 | Check | Observed result | Evidence |
 |---|---|---|
 | Repository validation, Bash syntax, Python guards | PASS, 5/5 Python tests | Local commands below |
-| Java 21 Maven compile and unit tests | PASS, 7 tests, 0 failures/errors | [Application CI job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53045806605/job/164256013040) |
-| Gitleaks | PASS on follow-up commit; earlier local Sonar script false positives corrected | [Application CI job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53045806605/job/164256013040) |
-| CodeQL SAST | PASS; first run scanned all 16 Java files and uploaded results | [CodeQL run](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53043960173/job/164249927081) |
-| Terraform provider schema validation | PASS for bootstrap and all four environment roots after hardening | [Infrastructure and Helm CI](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53045806661/job/164256013324) |
+| Java 21 Maven compile and unit tests | PASS, 7 tests, 0 failures/errors | [Application CI job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549849/job/164258489753) |
+| Gitleaks | PASS on follow-up commit; earlier local Sonar script false positives corrected | [Application CI job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549849/job/164258489753) |
+| CodeQL SAST | PASS; scanned all 16 Java files and uploaded results | [CodeQL run](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549844/job/164258489394) |
+| Terraform provider schema validation | PASS for bootstrap and all four environment roots after hardening | [Infrastructure and Helm CI](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549838/job/164258489203) |
 | Helm | PASS, lint and rendered manifest assertions | Same infrastructure run |
 | Checkov / Trivy IaC | Both executed. 57 Checkov passed, 24 failed; Trivy 1 high, 0 critical after remediation. Review findings, not a compliance pass. | Same infrastructure run |
-| Docker image build | PASS for all three services in the disposable cluster run | [Kubernetes lab job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53045487069/job/164254970339) |
+| Docker image build | PASS for all three services in the disposable cluster run | [Kubernetes lab job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549846/job/164258489705) |
 | Kubernetes Helm deployment | PASS; 5/5 expected pods across all 3 deployments, using registry digest references | Same Kubernetes lab job |
 | Synthetic API integration | PASS: readiness, accepted/rejected trade, validation, idempotency, conflict, sign-off and report summary | Same Kubernetes lab job |
-| Monitoring | PASS: live Prometheus targets for all three services, Grafana deployment and dashboard ConfigMap | Same Kubernetes lab job |
-| SonarQube (disposable server) | PASS — default server quality gate OK after scanner configuration correction | [Sonar job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046215006/job/164257399298) |
-| Trivy packaged Java dependency gate | PASS with verified nonempty Java package inventory using rootfs, rather than rate-limited Maven POM resolution | [Application job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046034116/job/164256785483) |
-| Trivy image scan and SBOM | Three image scans and CycloneDX inventories completed. Earlier image gate FAILED on high Alpine OS package CVEs (BusyBox, OpenSSL, SQLite); added vendor package upgrade and rerunning the full scan without exclusions. | Same application job |
-| OWASP ZAP passive DAST | PASS medium/high gate; one header-related low warning, remediated with Cross-Origin-Resource-Policy header and smoke assertion | Same application job |
+| Monitoring | PASS: live Prometheus targets for all three services, Grafana deployment and dashboard ConfigMap; temporary cluster was deleted after validation | Same Kubernetes lab job |
+| SonarQube (disposable server) | PASS — default server quality gate OK after scanner configuration correction | [Sonar job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549846/job/164258489922) |
+| Trivy packaged Java dependency gate | PASS with verified nonempty Java package inventory using rootfs, rather than rate-limited Maven POM resolution | [Application job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046549849/job/164258489753) |
+| Trivy image scan and SBOM | PASS — all 3 image vulnerability gates and CycloneDX inventories after vendor security-package updates. Earlier run failed on Alpine BusyBox/OpenSSL/SQLite CVEs; no vulnerability exclusions or severity downgrades. | Same application job |
+| OWASP ZAP passive DAST | PASS on the patched API: zero fail/warn outcomes, 120 ZAP rule statuses marked PASS in passive/safe-mode scan, no medium/high findings. Earlier CORP header warning remediated and smoke assertion added | Same application job |
 
 ## IaC finding review
 
