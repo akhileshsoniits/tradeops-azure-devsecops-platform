@@ -1,0 +1,27 @@
+services:
+  risk-service:
+    image: tradeops/risk-service:ci
+    build: {context: ., args: {SERVICE: risk-service}}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  reporting-service:
+    image: tradeops/reporting-service:ci
+    build: {context: ., args: {SERVICE: reporting-service}}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  trade-service:
+    image: tradeops/trade-service:ci
+    build: {context: ., args: {SERVICE: trade-service}}
+    environment:
+      RISK_URL: http://risk-service:8080
+      REPORTING_URL: http://reporting-service:8080
+    depends_on: [risk-service, reporting-service]
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

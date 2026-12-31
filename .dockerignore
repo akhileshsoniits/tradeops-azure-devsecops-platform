@@ -1,0 +1,13 @@
+.git
+.github
+**/target
+infrastructure
+docs
+monitoring
+helm
+gitops
+tests
+scripts
+security
+**/.terraform
+**/*.tfstate*
