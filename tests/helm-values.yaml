@@ -1,0 +1,11 @@
+# Render-only fixtures. These are intentionally NOT real deployable image digests.
+registry: example.invalid
+services:
+  trade-service:
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  risk-service:
+    digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  reporting-service:
+    digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+monitoring:
+  enabled: true

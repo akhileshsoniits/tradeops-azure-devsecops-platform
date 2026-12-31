@@ -1,0 +1,11 @@
+{
+  "uid":"tradeops360", "title":"TradeOps 360 | Service health", "schemaVersion":39,
+  "tags":["tradeops","aks","portfolio"],"timezone":"browser","refresh":"30s",
+  "time":{"from":"now-1h","to":"now"},
+  "panels":[
+    {"id":1,"type":"timeseries","title":"Request rate / sec","gridPos":{"x":0,"y":0,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (application) (rate(http_server_requests_seconds_count{application=~\"trade-service|risk-service|reporting-service\"}[5m]))","legendFormat":"{{application}}"}]},
+    {"id":2,"type":"timeseries","title":"HTTP 5xx / sec","gridPos":{"x":12,"y":0,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (application) (rate(http_server_requests_seconds_count{application=~\"trade-service|risk-service|reporting-service\",status=~\"5..\"}[5m]))","legendFormat":"{{application}}"}]},
+    {"id":3,"type":"timeseries","title":"p95 latency (seconds)","gridPos":{"x":0,"y":8,"w":12,"h":8},"targets":[{"refId":"A","expr":"histogram_quantile(0.95, sum by (le,application) (rate(http_server_requests_seconds_bucket{application=~\"trade-service|risk-service|reporting-service\"}[5m])))","legendFormat":"{{application}}"}]},
+    {"id":4,"type":"timeseries","title":"Synthetic risk decisions / sec","gridPos":{"x":12,"y":8,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (outcome) (rate(tradeops_risk_decisions_total[5m]))","legendFormat":"{{outcome}}"}]}
+  ]
+}

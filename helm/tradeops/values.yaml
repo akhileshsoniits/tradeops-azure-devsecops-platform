@@ -1,0 +1,23 @@
+# Set registry and all three sha256 digests from a verified release manifest.
+registry: ""
+services:
+  trade-service:
+    digest: ""
+    replicas: 2
+    autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 5, targetCPU: 70}
+  risk-service:
+    digest: ""
+    replicas: 2
+    autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 5, targetCPU: 70}
+  reporting-service:
+    digest: ""
+    replicas: 1
+    autoscaling: {enabled: false}
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: 500m, memory: 512Mi}
+monitoring:
+  enabled: false # enable only after ServiceMonitor CRD/Prometheus installed
+workloadIdentity:
+  enabled: false
+  clientID: ""

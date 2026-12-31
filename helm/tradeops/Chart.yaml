@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tradeops
+description: Synthetic financial-services workload for AKS DevSecOps practice
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
