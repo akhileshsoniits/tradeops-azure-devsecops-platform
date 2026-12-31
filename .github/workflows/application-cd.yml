@@ -96,7 +96,7 @@ jobs:
       - name: Readiness only in production-labelled lab
         if: inputs.target == 'prod'
         run: kubectl -n tradeops get pods -l app.kubernetes.io/part-of=tradeops
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: deployment-security-report
