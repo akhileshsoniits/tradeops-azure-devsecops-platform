@@ -44,6 +44,12 @@ resource "azurerm_storage_account" "state" {
   allow_nested_items_to_be_public = false
   default_to_oauth_authentication = true
   tags                            = local.tags
+  # Explicit trusted operator/runner public egress allowlist; no open Internet access.
+  network_rules {
+    default_action = "Deny"
+    bypass         = ["None"]
+    ip_rules       = var.state_allowed_ips
+  }
   blob_properties {
     versioning_enabled = true
     delete_retention_policy {

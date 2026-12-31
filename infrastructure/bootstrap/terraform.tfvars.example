@@ -4,3 +4,4 @@ state_account_name = "REPLACE_WITH_UNIQUE_LOWERCASE_NAME"
 acr_name            = "REPLACE_WITH_UNIQUE_ALPHANUMERIC_NAME"
 github_repository   = "akhileshsoniits/tradeops-azure-devsecops-platform"
 environments        = ["dev"] # add others only when ready; avoid unnecessary costs
+state_allowed_ips   = ["203.0.113.10"] # EXAMPLE ONLY: replace with real trusted public runner/operator egress IP(s)

@@ -76,7 +76,7 @@ The deployment workflow accepts a successful release run ID and target environme
 |---|---|
 | Public reference project | No client information, real credentials or generated Terraform plans included. |
 | Shared ACR | Demonstrates build-once/promote-same-digest; no ACR admin user. |
-| Public AKS API, private ClusterIP services | Enables hosted CI lab with Entra authentication. Real enterprise private AKS requires trusted network runners. |
+| Public AKS API, private ClusterIP services | Entra authentication plus mandatory explicit runner/admin IP allowlist. Private AKS requires trusted network runners and private endpoints. |
 | Reporting singleton in-memory | Idempotent event example; data lost on restart. Replace with transactional durable store before scaling. |
 | Prometheus/Grafana in-cluster | Portable practice; Azure Managed Prometheus/Grafana is an optional managed alternative. |
 | Environment protection | Configured by repository admin before cloud actions; manual dispatch is not a substitute for review. |

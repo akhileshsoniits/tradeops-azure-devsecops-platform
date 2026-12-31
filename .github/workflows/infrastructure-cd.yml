@@ -20,7 +20,7 @@ jobs:
   plan:
     if: github.ref == 'refs/heads/main'
     environment: plan-${{ inputs.target }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.AZURE_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 25
     permissions:
       contents: read
@@ -39,7 +39,7 @@ jobs:
       TF_VAR_name_suffix: ${{ vars.NAME_SUFFIX }}
       TF_VAR_aks_admin_group_ids: ${{ vars.AKS_ADMIN_GROUP_IDS_JSON }}
       TF_VAR_deploy_principal_id: ${{ vars.DEPLOY_PRINCIPAL_ID }}
-      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON || '[]' }}
+      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON }}
       STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
     if: inputs.apply_changes && github.ref == 'refs/heads/main'
     needs: plan
     environment: infra-${{ inputs.target }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.AZURE_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -77,7 +77,7 @@ jobs:
       TF_VAR_name_suffix: ${{ vars.NAME_SUFFIX }}
       TF_VAR_aks_admin_group_ids: ${{ vars.AKS_ADMIN_GROUP_IDS_JSON }}
       TF_VAR_deploy_principal_id: ${{ vars.DEPLOY_PRINCIPAL_ID }}
-      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON || '[]' }}
+      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON }}
       STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
       EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
     steps:

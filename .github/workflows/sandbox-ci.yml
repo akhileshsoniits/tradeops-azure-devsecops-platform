@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sandbox-${{ github.ref }}
+  group: sandbox-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   sonar-lab:

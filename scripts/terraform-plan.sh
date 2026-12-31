@@ -3,7 +3,7 @@ set -euo pipefail
 case "${TARGET:?}" in dev|qa|uat|prod) ;; *) exit 1;; esac
 : "${STATE_ACCOUNT:?Set GitHub environment variable STATE_ACCOUNT}"
 : "${TF_VAR_subscription_id:?}" "${TF_VAR_acr_name:?}" "${TF_VAR_name_suffix:?}"
-: "${TF_VAR_aks_admin_group_ids:?}" "${TF_VAR_deploy_principal_id:?}"
+: "${TF_VAR_aks_admin_group_ids:?}" "${TF_VAR_deploy_principal_id:?}" "${TF_VAR_authorized_ip_ranges:?Set explicit trusted AKS API CIDRs}"
 root="infrastructure/environments/$TARGET"
 # No sensitive output in public workflow logs, no plan artifacts.
 umask 077

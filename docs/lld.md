@@ -27,7 +27,7 @@ All child modules have versions, variables, main and outputs. The bootstrap sepa
 | uat | 10.30.0.0/16 | 10.30.1.0/24 |
 | prod | 10.40.0.0/16 | 10.40.1.0/24 |
 
-Overlay pod CIDR 10.244.0.0/16 and service CIDR 10.250.0.0/16 are reused in independently isolated clusters; redesign before peering or multi-cluster connectivity. Public API endpoint requires Entra identity; restrict authorized ranges to runner egress for real workloads. Application services use ClusterIP. NetworkPolicies isolate service ingress; outbound controls are a future hardening task. Secret vault denies public data access by default; no secrets or private endpoints are seeded, so vault data-plane access is **not** demonstrated.
+Overlay pod CIDR 10.244.0.0/16 and service CIDR 10.250.0.0/16 are reused in independently isolated clusters; redesign before peering or multi-cluster connectivity. Public API endpoint requires Entra identity and explicit trusted runner/admin egress CIDRs. State storage uses a deny-default firewall with an explicit operator/runner IP allowlist. Application services use ClusterIP. NetworkPolicies isolate service ingress; outbound controls are a future hardening task. Secret vault denies public data access by default; no secrets or private endpoints are seeded, so vault data-plane access is **not** demonstrated.
 
 ## Service contracts
 

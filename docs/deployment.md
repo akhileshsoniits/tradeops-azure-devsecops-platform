@@ -39,7 +39,7 @@ terraform plan -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 terraform output
 ```
-Securely retain bootstrap local state and lock file (state private; lock files should be reviewed/committed when available). Allow Azure RBAC propagation; retry only after confirming authorized scopes. Use explicit Azure AD groups for AKS administrators. Storage uses Azure AD, separate per-environment containers and private blob ACLs. Provider registration may require admin.
+Securely retain bootstrap local state and lock file (state private; lock files should be reviewed/committed when available). Allow Azure RBAC propagation; retry only after confirming authorized scopes. Use explicit Azure AD groups for AKS administrators. Storage uses Azure AD, separate per-environment containers, private blob ACLs, and a deny-by-default firewall. Set state_allowed_ips to the actual approved bootstrap/operator/runner public egress IPv4 addresses; never use the documentation IP. Confirm the runner can reach the storage endpoint (same-region Azure routing may require private networking). Provider registration may require admin.
 **Bootstrap state is separate from environment remote state**, preserve it securely.
 
 ## 3. Configure protected GitHub environments
@@ -53,7 +53,7 @@ Manually create `release`, `sonar`, `plan-dev`, `infra-dev`, `deploy-dev` and eq
 | deploy-ENV | Azure identifiers, ACR_NAME | None |
 | sonar | SONAR_HOST_URL | SONAR_TOKEN |
 
-Use `AKS_ADMIN_GROUP_IDS_JSON` as JSON array of real Entra object IDs, and `DEPLOY_PRINCIPAL_ID` from bootstrap output for that environment. `NAME_SUFFIX` is a unique 4–8 lowercase alphanumeric vault suffix. Set identical TF vars in plan/apply envs. For remote state use one container per target. For actual deployments pin action refs/base image digests, review dependencies, and configure runner network restrictions; demo uses reviewed version tags.
+Set repository variable `AZURE_RUNNER_LABEL` to a dedicated, trusted runner label with allowlisted egress; do not run untrusted public PRs on that runner. Ordinary shared hosted runners have changing egress and may not be able to access this lab. Set `AKS_AUTHORIZED_IP_RANGES_JSON` to the actual non-empty trusted administrator and deployment/plan runner IPv4 CIDRs (each /24 or narrower). Use `AKS_ADMIN_GROUP_IDS_JSON` as JSON array of real Entra object IDs, and `DEPLOY_PRINCIPAL_ID` from bootstrap output for that environment. `NAME_SUFFIX` is a unique 4–8 lowercase alphanumeric vault suffix. Set identical TF vars in plan/apply envs. For remote state use one container per target. For actual deployments pin action refs/base image digests, review dependencies, and configure runner network restrictions; demo uses reviewed version tags.
 
 ## 4. Provision dev platform
 Dispatch **Infrastructure plan and approved apply** with target dev and apply_changes=false. Review resource action summary. For applying dispatch again with apply_changes=true, verify fresh plan then approve protected environment. Plan binary and raw JSON stay ephemeral; only action set digest is compared on replan, **not attribute-level equality**. Use secure private plan review with exact stored plan for enterprise use. Destructive changes including replacement are blocked in automation.
@@ -63,7 +63,7 @@ az aks get-credentials -g rg-tradeops-dev -n tradeops-dev-aks --overwrite-existi
 kubelogin convert-kubeconfig -l azurecli
 kubectl apply -f helm/namespace.yaml
 ```
-AKS provisioning, provider version compatibility and quotas must be verified. Public API endpoint and registry for hosted-runner lab; for real private clusters use a trusted self-hosted runner and private endpoints.
+AKS provisioning, provider version compatibility and quotas must be verified. The public AKS API is allowlisted and uses Entra authentication; the Basic registry has a public authenticated endpoint. Use trusted runner egress and private endpoints for enterprise private clusters. Key Vault public access is disabled; add an approved private endpoint and DNS before using its data plane.
 
 ## 5. Run release / promote
 1. Set up an accessible, authorized SonarQube server/project and token, configure quality gate (including coverage and security policy), restrict access. Use dedicated server or secured runner, never expose token in repo. Run Sonar workflow alone for troubleshooting.

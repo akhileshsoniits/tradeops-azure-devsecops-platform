@@ -3,5 +3,5 @@ acr_name             = "REPLACE_WITH_SHARED_ACR"
 name_suffix          = "abc123"
 aks_admin_group_ids  = ["REPLACE_WITH_ENTRA_ADMIN_GROUP_OBJECT_ID"]
 deploy_principal_id  = "REPLACE_WITH_ENV_DEPLOY_IDENTITY_PRINCIPAL_ID"
-authorized_ip_ranges = [] # lab only; restrict via trusted runner egress for production
+authorized_ip_ranges = ["203.0.113.10/32"] # EXAMPLE ONLY: replace with real trusted runner/admin egress CIDRs
 vm_size              = "Standard_D2s_v5"
