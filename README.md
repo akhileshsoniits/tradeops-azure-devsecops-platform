@@ -7,6 +7,10 @@
 **Terraform · GitHub Actions · Azure AKS · Spring Boot · DevSecOps · GitOps**
 
 [![Reference project](https://img.shields.io/badge/portfolio-reference%20implementation-0078D4)](docs/architecture.md)
+[![Application CI](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/application-ci.yml/badge.svg)](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/application-ci.yml)
+[![Infrastructure CI](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/infrastructure-ci.yml/badge.svg)](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/infrastructure-ci.yml)
+[![CodeQL](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/codeql.yml/badge.svg)](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/codeql.yml)
+[![Sandbox](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/sandbox-ci.yml/badge.svg)](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/workflows/sandbox-ci.yml)
 [![IaC](https://img.shields.io/badge/IaC-Terraform-7B42BC)](infrastructure/)
 [![Cloud](https://img.shields.io/badge/cloud-Microsoft%20Azure-0078D4)](docs/deployment.md)
 [![Security](https://img.shields.io/badge/security-DevSecOps-15803D)](docs/security.md)
@@ -15,7 +19,7 @@
 
 </div>
 
-> **Scope and evidence:** Original synthetic financial-services lab/reference implementation prepared for hands-on learning. Not client code, not a trading system, not a claim of production deployment. Source and workflows are included; cloud execution, external quality gates and release evidence require configuration. See [validation status](docs/validation.md).
+> **Scope and evidence:** Original synthetic financial-services lab/reference implementation prepared for hands-on learning. Not client code, not a trading system, not a claim of production deployment. Source, workflows and actual GitHub Actions run evidence are included. Disposable Kubernetes and monitoring have been tested with synthetic data; actual Azure deployment and external release setup still require authorized configuration. See [validation status](docs/validation.md).
 
 ## Business use case
 
@@ -60,6 +64,10 @@ Detailed [HLD](docs/architecture.md) · [LLD](docs/lld.md) · [Security design](
 | CD / GitOps | OIDC, release-run verification, signed digest promotion, Helm atomic deployment, non-production smoke/DAST, optional Argo CD manual sync |
 | Observability | Spring Actuator, Prometheus ServiceMonitor/alert rules, Grafana dashboard JSON, Azure Monitor logs |
 | Governance | Scoped identity roles, no ACR admin account, non-root pods, namespace security, review gates and explicit cost cleanup |
+
+## Verified disposable lab and live CI evidence
+
+[GitHub Actions](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions) shows real job conclusions. The standalone sandbox workflow deploys all three immutable images to a temporary kind Kubernetes cluster, tests the API, verifies live Prometheus scrapes, provisions the Grafana dashboard, and deletes the lab. It also runs a disposable SonarQube server and its actual quality gate. No Azure account is used by this workflow. The sandbox is not an AKS deployment; see [validation report](docs/validation.md) for exact results and remaining dependencies.
 
 ## Start locally first
 

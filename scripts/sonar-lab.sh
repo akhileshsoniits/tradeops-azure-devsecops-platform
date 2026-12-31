@@ -16,7 +16,7 @@ SONAR_TOKEN="$(python3 scripts/sonar-lab-api.py bootstrap)"
 echo "::add-mask::$SONAR_TOKEN"
 export SONAR_TOKEN
 set +e
-mvn -B -ntp -f applications/pom.xml verify sonar:sonar \
+mvn -B -ntp -f applications/pom.xml install org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
   -Dsonar.projectKey=tradeops-disposable-lab -Dsonar.host.url="$url" -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
 rc=$?
 set -e

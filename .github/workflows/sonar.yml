@@ -25,6 +25,6 @@ jobs:
         run: |
           : "${SONAR_TOKEN:?Configure sonar environment secret}"
           : "${SONAR_HOST_URL:?Configure SonarQube server URL}"
-          mvn -B -ntp -f applications/pom.xml verify sonar:sonar \
+          mvn -B -ntp -f applications/pom.xml install org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
             -Dsonar.projectKey=tradeops-azure-devsecops-platform \
             -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.qualitygate.wait=true
