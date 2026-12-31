@@ -1,0 +1,102 @@
+name: Infrastructure plan and approved apply
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Sandbox environment
+        type: choice
+        options: [dev, qa, uat, prod]
+        required: true
+      apply_changes:
+        description: Apply after reviewing plan summary and protected environment approval
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: infrastructure-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    environment: plan-${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fingerprint: ${{ steps.review.outputs.fingerprint }}
+    env:
+      TARGET: ${{ inputs.target }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_AZUREAD: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_acr_name: ${{ vars.ACR_NAME }}
+      TF_VAR_name_suffix: ${{ vars.NAME_SUFFIX }}
+      TF_VAR_aks_admin_group_ids: ${{ vars.AKS_ADMIN_GROUP_IDS_JSON }}
+      TF_VAR_deploy_principal_id: ${{ vars.DEPLOY_PRINCIPAL_ID }}
+      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON || '[]' }}
+      STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.14.3'
+          terraform_wrapper: false
+      - name: Validate and compute plan locally on runner
+        run: bash scripts/terraform-plan.sh
+      - name: Summarize actions without publishing Terraform state/plan
+        id: review
+        run: python3 scripts/plan_summary.py "$RUNNER_TEMP/tradeops-plan.json" --github
+      - name: Remove sensitive ephemeral plan
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/tradeops-plan*
+  apply:
+    if: inputs.apply_changes && github.ref == 'refs/heads/main'
+    needs: plan
+    environment: infra-${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TARGET: ${{ inputs.target }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_AZUREAD: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_acr_name: ${{ vars.ACR_NAME }}
+      TF_VAR_name_suffix: ${{ vars.NAME_SUFFIX }}
+      TF_VAR_aks_admin_group_ids: ${{ vars.AKS_ADMIN_GROUP_IDS_JSON }}
+      TF_VAR_deploy_principal_id: ${{ vars.DEPLOY_PRINCIPAL_ID }}
+      TF_VAR_authorized_ip_ranges: ${{ vars.AKS_AUTHORIZED_IP_RANGES_JSON || '[]' }}
+      STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
+      EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.14.3'
+          terraform_wrapper: false
+      - name: Replan, reject changed actions and destructive changes
+        run: |
+          bash scripts/terraform-plan.sh
+          python3 scripts/plan_summary.py "$RUNNER_TEMP/tradeops-plan.json" --verify "$EXPECTED_FINGERPRINT"
+      - name: Apply only this newly reviewed local saved plan
+        run: |
+          if ! terraform -chdir="infrastructure/environments/$TARGET" apply -input=false "$RUNNER_TEMP/tradeops-plan.tfplan" > "$RUNNER_TEMP/tradeops-plan-apply.log" 2>&1; then
+            echo "Apply failed. Inspect resource status in the authorized Azure subscription; raw logs are intentionally not published."
+            exit 1
+          fi
+      - name: Remove sensitive ephemeral plan and log
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/tradeops-plan*

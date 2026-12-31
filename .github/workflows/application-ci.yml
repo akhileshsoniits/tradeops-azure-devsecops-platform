@@ -1,0 +1,63 @@
+name: Application CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks (secret gate)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: applications/**/pom.xml
+      - name: Maven compile, unit tests and coverage
+        run: mvn -B -ntp -f applications/pom.xml verify
+      - name: Dependency vulnerability gate (Trivy)
+        run: |
+          docker run --rm -v "$PWD:/work:ro" aquasec/trivy:0.77.0 fs \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /work/applications
+      - name: Build and scan all three images
+        run: |
+          set -euo pipefail
+          for svc in trade-service risk-service reporting-service; do
+            docker build --build-arg SERVICE="$svc" -t "tradeops/$svc:ci" .
+            docker save "tradeops/$svc:ci" -o "/tmp/$svc.tar"
+            docker run --rm -v "/tmp/$svc.tar:/image.tar:ro" aquasec/trivy:0.77.0 image \
+              --input /image.tar --severity HIGH,CRITICAL --exit-code 1
+            rm "/tmp/$svc.tar"
+          done
+      - name: Start isolated sandbox and test API
+        run: |
+          docker compose up -d --no-build
+          python3 tests/smoke.py
+      - name: OWASP ZAP passive API DAST against isolated Compose service
+        run: bash scripts/dast.sh
+      - name: Stop local services
+        if: always()
+        run: docker compose down --volumes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-test-reports
+          path: |
+            applications/**/target/surefire-reports/*.xml
+            applications/**/target/site/jacoco/jacoco.xml
+            artifacts/zap.json
+          retention-days: 7
+          if-no-files-found: warn

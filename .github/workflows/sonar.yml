@@ -1,0 +1,30 @@
+name: SonarQube quality gate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    if: github.ref == 'refs/heads/main'
+    environment: sonar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Analyze Java source and wait for gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        run: |
+          : "${SONAR_TOKEN:?Configure sonar environment secret}"
+          : "${SONAR_HOST_URL:?Configure SonarQube server URL}"
+          mvn -B -ntp -f applications/pom.xml verify sonar:sonar \
+            -Dsonar.projectKey=tradeops-azure-devsecops-platform \
+            -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.qualitygate.wait=true

@@ -1,0 +1,48 @@
+name: Infrastructure and Helm CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.14.3'
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v4
+      - name: Format and validate all independent roots
+        run: |
+          terraform fmt -recursive infrastructure
+          for root in infrastructure/bootstrap infrastructure/environments/*; do
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate -no-color
+          done
+      - name: Helm lint and manifest render
+        run: |
+          helm lint helm/tradeops -f tests/helm-values.yaml
+          helm template tradeops helm/tradeops --namespace tradeops -f tests/helm-values.yaml > /tmp/rendered.yaml
+          python3 -m pip install PyYAML
+          python3 scripts/validate_repo.py /tmp/rendered.yaml
+      - name: Checkov IaC findings (review required; lab-specific report)
+        run: |
+          python3 -m pip install 'checkov>=3.2,<4'
+          mkdir -p artifacts
+          checkov -d infrastructure --framework terraform --soft-fail -o cli > artifacts/checkov.txt
+          cat artifacts/checkov.txt
+      - name: Trivy IaC findings (review required)
+        run: |
+          docker run --rm -v "$PWD:/work:ro" aquasec/trivy:0.77.0 config \
+            --severity HIGH,CRITICAL --exit-code 0 /work/infrastructure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iac-review
+          path: artifacts/checkov.txt
+          retention-days: 7

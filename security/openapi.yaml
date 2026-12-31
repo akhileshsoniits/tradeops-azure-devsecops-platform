@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: TradeOps synthetic API
+  version: "1.0.0"
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /actuator/health:
+    get:
+      operationId: health
+      responses:
+        "200": {description: Healthy}
+  /api/reports/summary:
+    get:
+      operationId: reportSummary
+      responses:
+        "200": {description: Synthetic report}
+  /api/trades:
+    post:
+      operationId: submitSyntheticTrade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, symbol, side, quantity, price]
+              properties:
+                id: {type: string, format: uuid, example: "00000000-0000-4000-8000-000000000999"}
+                symbol: {type: string, example: DEMO}
+                side: {type: string, enum: [BUY, SELL]}
+                quantity: {type: integer, minimum: 1, example: 10}
+                price: {type: number, example: 25.00}
+      responses:
+        "200": {description: Simulated decision}
+        "400": {description: Invalid synthetic request}
+        "409": {description: Reused id with different content}
+        "503": {description: Dependency unavailable}

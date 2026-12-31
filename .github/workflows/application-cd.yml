@@ -1,0 +1,105 @@
+name: Promote verified release to AKS
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [dev, qa, uat, prod]
+        required: true
+      release_run_id:
+        description: Successful Build scan sign publish Actions run ID
+        type: string
+        required: true
+      monitoring_enabled:
+        description: ServiceMonitor CRD already installed by platform administrator
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: deploy-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: deploy-${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      TARGET: ${{ inputs.target }}
+      RUN_ID: ${{ inputs.release_run_id }}
+      GH_TOKEN: ${{ github.token }}
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      ENABLE_MONITORING: ${{ inputs.monitoring_enabled }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify release origin and conclusion
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/release-run.json
+          jq -e '.conclusion=="success" and .head_branch=="main" and .path==".github/workflows/release.yml" and .event=="workflow_dispatch"' /tmp/release-run.json >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-manifest
+          run-id: ${{ inputs.release_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - name: Validate release manifest
+        run: |
+          jq -e --arg sha "$(jq -r .head_sha /tmp/release-run.json)" --arg registry "$ACR_NAME.azurecr.io" \
+            '.source_sha==$sha and .registry==$registry' artifacts/release.json >/dev/null
+          python3 scripts/release_values.py artifacts/release.json > /tmp/release-values.json
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Require keyless signature from protected release workflow
+        run: |
+          az acr login --name "$ACR_NAME"
+          registry="$(jq -r .registry artifacts/release.json)"
+          for svc in trade-service risk-service reporting-service; do
+            digest="$(jq -r --arg svc "$svc" '.images[$svc]' artifacts/release.json)"
+            cosign verify --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$registry/$svc@$digest" >/dev/null
+          done
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - uses: azure/use-kubelogin@v1
+        with: {kubelogin-version: v0.1.6}
+      - name: Use non-admin AKS credentials
+        run: |
+          az aks get-credentials -g "rg-tradeops-$TARGET" -n "tradeops-$TARGET-aks" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli
+          kubectl auth can-i create deployments -n tradeops | grep -qx yes
+      - name: Deploy verified image digests with Helm and wait
+        run: |
+          helm upgrade --install tradeops helm/tradeops -n tradeops --atomic --wait --timeout 12m \
+            -f /tmp/release-values.json --set "monitoring.enabled=$ENABLE_MONITORING" --history-max 5
+          for svc in trade-service risk-service reporting-service; do
+            kubectl -n tradeops rollout status "deployment/$svc" --timeout=5m
+          done
+      - name: Endpoint smoke test and DAST in non-production only
+        if: inputs.target != 'prod'
+        run: |
+          kubectl -n tradeops port-forward svc/trade-service 8080:8080 >/tmp/tradeops-forward.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          python3 tests/smoke.py
+          bash scripts/dast.sh
+      - name: Readiness only in production-labelled lab
+        if: inputs.target == 'prod'
+        run: kubectl -n tradeops get pods -l app.kubernetes.io/part-of=tradeops
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-security-report
+          path: artifacts/zap.json
+          retention-days: 7
+          if-no-files-found: ignore
