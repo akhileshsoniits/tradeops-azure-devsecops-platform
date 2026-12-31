@@ -30,16 +30,25 @@ jobs:
         run: mvn -B -ntp -f applications/pom.xml verify
       - name: Dependency vulnerability gate (Trivy)
         run: |
-          docker run --rm -v "$PWD:/work:ro" aquasec/trivy:0.77.0 fs \
-            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /work/applications
+          set -euo pipefail
+          # Scan actual packaged runtime dependencies, including nested Spring Boot JARs.
+          # Avoid resolving Maven BOMs a second time under Central rate limits.
+          mkdir -p artifacts/jars "$RUNNER_TEMP/trivy-cache"
+          for svc in trade-service risk-service reporting-service; do
+            test -s "applications/$svc/target/$svc.jar"
+            cp "applications/$svc/target/$svc.jar" artifacts/jars/
+          done
+          docker run --rm -v "$PWD/artifacts:/work:rw" -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" aquasec/trivy:0.77.0 fs \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /work/trivy-jars.json /work/jars
+          python3 -c 'import json; j=json.load(open("artifacts/trivy-jars.json")); assert any(x.get("Class")=="lang-pkgs" for x in j.get("Results",[])), "No Java package scan results"' 
       - name: Build and scan all three images
         run: |
           set -euo pipefail
           for svc in trade-service risk-service reporting-service; do
             docker build --build-arg SERVICE="$svc" -t "tradeops/$svc:ci" .
             docker save "tradeops/$svc:ci" -o "/tmp/$svc.tar"
-            docker run --rm -v "/tmp/$svc.tar:/image.tar:ro" aquasec/trivy:0.77.0 image \
-              --input /image.tar --severity HIGH,CRITICAL --exit-code 1
+            docker run --rm -v "/tmp/$svc.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$PWD/artifacts:/work:rw" aquasec/trivy:0.77.0 image \
+              --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output "/work/trivy-$svc.json"
             rm "/tmp/$svc.tar"
           done
       - name: Start isolated sandbox and test API
@@ -59,5 +68,6 @@ jobs:
             applications/**/target/surefire-reports/*.xml
             applications/**/target/site/jacoco/jacoco.xml
             artifacts/zap.json
+            artifacts/trivy-*.json
           retention-days: 7
           if-no-files-found: warn

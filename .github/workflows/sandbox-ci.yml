@@ -1,0 +1,67 @@
+name: Disposable Kubernetes and SonarQube lab
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'applications/**'
+      - 'helm/**'
+      - 'monitoring/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'Dockerfile'
+      - '.github/workflows/sandbox-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sandbox-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sonar-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21', cache: maven, cache-dependency-path: 'applications/**/pom.xml'}
+      - name: Run independent local SonarQube and quality gate
+        run: bash scripts/sonar-lab.sh
+      - name: Clean up disposable SonarQube
+        if: always()
+        run: docker rm -f -v tradeops-sonar 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonar-lab-evidence
+          path: artifacts/sonar-*.json
+          if-no-files-found: warn
+          retention-days: 7
+  kubernetes-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version: 'stable', cache: false}
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Install kind
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Deploy digest-pinned workloads and verify monitoring on kind
+        run: bash scripts/kubernetes-lab.sh
+      - name: Always remove disposable cluster and registry
+        if: always()
+        run: |
+          kind delete cluster --name tradeops-ci || true
+          docker rm -f -v tradeops-registry 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes-lab-evidence
+          path: artifacts/k8s-*
+          if-no-files-found: warn
+          retention-days: 7
