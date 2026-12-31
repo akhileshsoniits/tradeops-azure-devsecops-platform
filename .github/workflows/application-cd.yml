@@ -55,7 +55,7 @@ jobs:
           jq -e --arg sha "$(jq -r .head_sha /tmp/release-run.json)" --arg registry "$ACR_NAME.azurecr.io" \
             '.source_sha==$sha and .registry==$registry' artifacts/release.json >/dev/null
           python3 scripts/release_values.py artifacts/release.json > /tmp/release-values.json
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
