@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version: 'stable', cache: false}
       - uses: azure/setup-helm@v4
-      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v5
       - name: Install kind
         run: |
           go install sigs.k8s.io/kind@v0.33.0
