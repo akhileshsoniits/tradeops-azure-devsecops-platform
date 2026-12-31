@@ -7,6 +7,7 @@ def request(path, data=None, expected=200):
     try:
         with urllib.request.urlopen(req, timeout=10) as response:
             assert response.status == expected, (path, response.status, expected)
+            assert response.headers.get('Cross-Origin-Resource-Policy') == 'same-origin', 'missing CORP header'
             return json.load(response)
     except urllib.error.HTTPError as error:
         assert error.code == expected, (path,error.code,expected)

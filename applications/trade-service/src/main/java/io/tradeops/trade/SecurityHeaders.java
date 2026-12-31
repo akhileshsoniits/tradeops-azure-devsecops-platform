@@ -17,6 +17,7 @@ class SecurityHeaders extends OncePerRequestFilter {
         response.setHeader("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'");
         response.setHeader("Cache-Control","no-store");
         response.setHeader("Referrer-Policy","no-referrer");
+        response.setHeader("Cross-Origin-Resource-Policy","same-origin");
         chain.doFilter(request,response);
     }
 }

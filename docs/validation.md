@@ -17,7 +17,10 @@ TradeOps 360 is an original synthetic portfolio reference, not client code or a 
 | Kubernetes Helm deployment | PASS; 5/5 expected pods across all 3 deployments, using registry digest references | Same Kubernetes lab job |
 | Synthetic API integration | PASS: readiness, accepted/rejected trade, validation, idempotency, conflict, sign-off and report summary | Same Kubernetes lab job |
 | Monitoring | PASS: live Prometheus targets for all three services, Grafana deployment and dashboard ConfigMap | Same Kubernetes lab job |
-| Local Sonar, Trivy dependency/image and ZAP | Workflows run independently; inspect current Actions conclusions and artifacts. Earlier dependency scanner failures were Maven 429 and file-analyzer coverage; earlier Sonar failures were bootstrap and plugin resolution. No pass claimed from failed runs. | [Live runs](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions) |
+| SonarQube (disposable server) | PASS — default server quality gate OK after scanner configuration correction | [Sonar job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046215006/job/164257399298) |
+| Trivy packaged Java dependency gate | PASS with verified nonempty Java package inventory using rootfs, rather than rate-limited Maven POM resolution | [Application job](https://github.com/akhileshsoniits/tradeops-azure-devsecops-platform/actions/runs/53046034116/job/164256785483) |
+| Trivy image scan and SBOM | Three image scans and CycloneDX inventories completed. Earlier image gate FAILED on high Alpine OS package CVEs (BusyBox, OpenSSL, SQLite); added vendor package upgrade and rerunning the full scan without exclusions. | Same application job |
+| OWASP ZAP passive DAST | PASS medium/high gate; one header-related low warning, remediated with Cross-Origin-Resource-Policy header and smoke assertion | Same application job |
 
 ## IaC finding review
 
