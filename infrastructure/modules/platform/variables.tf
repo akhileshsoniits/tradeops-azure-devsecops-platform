@@ -1,0 +1,14 @@
+variable "environment" { type = string }
+variable "resource_group_name" { type = string }
+variable "shared_resource_group" { type = string }
+variable "acr_name" { type = string }
+variable "name_suffix" { type = string }
+variable "address_space" { type = string }
+variable "subnet_prefix" { type = string }
+variable "aks_admin_group_ids" { type = list(string) }
+variable "deploy_principal_id" { type = string }
+variable "authorized_ip_ranges" { type = list(string) }
+variable "vm_size" { type = string }
+variable "min_count" { type = number }
+variable "max_count" { type = number }
+variable "sku_tier" { type = string }
