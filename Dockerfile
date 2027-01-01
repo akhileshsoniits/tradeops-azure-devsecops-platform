@@ -6,7 +6,7 @@ COPY applications/ ./applications/
 RUN case "$SERVICE" in trade-service|risk-service|reporting-service) ;; *) exit 1 ;; esac \
     && mvn -B -ntp -f applications/pom.xml -pl "$SERVICE" -am package -DskipTests \
     && cp "applications/$SERVICE/target/$SERVICE.jar" /build/app.jar
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 # Refresh vendor-supported Alpine security patches before dropping root.
 RUN apk upgrade --no-cache
 WORKDIR /app
