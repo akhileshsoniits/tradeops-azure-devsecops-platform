@@ -71,7 +71,7 @@ jobs:
               --certificate-oidc-issuer https://token.actions.githubusercontent.com "$registry/$svc@$digest" >/dev/null
           done
       - uses: azure/setup-helm@v4
-      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v5
       - uses: azure/use-kubelogin@v1
         with: {kubelogin-version: v0.1.6}
       - name: Use non-admin AKS credentials
